@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Explore a decade of population growth in Northwest Arkansas with interactive U.S. Census Bureau estimates.">
+  <title>Northwest Arkansas is growing · PlayData</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f3ec;
+      --ink: #18291f;
+      --muted: #4f6155;
+      --rule: #cdd2c5;
+      --forest: #122b24;
+      --chart-text: #c3dace;
+      --mint: #c9f686;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+    a { color: inherit; text-underline-offset: .24em; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #237749; outline-offset: 4px; }
+    .chart-card :focus-visible { outline-color: var(--mint); }
+    .shell { width: min(1160px, calc(100% - 80px)); margin-inline: auto; }
+    .masthead { display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--rule); }
+    .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 800; font-size: 23px; letter-spacing: -.065em; text-decoration: none; }
+    .mark { width: 31px; height: 31px; border-radius: 8px; background: var(--forest); display: flex; align-items: end; justify-content: center; gap: 3px; padding: 7px; }
+    .mark i { width: 3px; background: var(--mint); border-radius: 2px; height: 6px; }
+    .mark i:nth-child(2) { height: 11px; }
+    .mark i:nth-child(3) { height: 16px; }
+    .masthead > a:last-child { font-size: 14px; font-weight: 650; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 36px; align-items: end; padding-block: 48px 39px; }
+    .eyebrow { margin: 0 0 13px; color: var(--muted); font: 700 .76rem/1.5 var(--mono); letter-spacing: .11em; text-transform: uppercase; }
+    h1, h2, p { margin-top: 0; }
+    h1 { font: 500 clamp(3rem, 7.1vw, 6.3rem)/.95 Georgia, serif; letter-spacing: -.075em; margin: 0 0 20px; }
+    h1 em { color: #34644b; font-weight: inherit; }
+    .lede { margin: 0; max-width: 565px; color: var(--muted); font-size: clamp(1rem, 1.8vw, 1.125rem); }
+    .headline-stat { border-left: 1px solid var(--rule); padding: 6px 0 4px 26px; min-width: 220px; }
+    .headline-stat strong { display: block; font: 500 clamp(2.55rem, 5vw, 4.1rem)/.94 Georgia, serif; letter-spacing: -.07em; }
+    .headline-stat p { margin: 9px 0 0; color: var(--muted); font-size: .87rem; }
+    .headline-stat .gain { color: #225939; font: 700 .77rem/1.5 var(--mono); margin-top: 13px; }
+    .chart-card { background: var(--forest); color: #fff; border-radius: 23px; padding: 30px 32px 23px; box-shadow: 0 16px 35px #1832281f; }
+    .chart-header { display: flex; align-items: start; justify-content: space-between; gap: 18px; }
+    .chart-header h2 { margin: 0 0 4px; font-size: clamp(1.15rem, 2.5vw, 1.55rem); letter-spacing: -.035em; }
+    .chart-header p { margin: 0; color: var(--chart-text); font-size: .84rem; }
+    .switch { display: inline-flex; border: 1px solid #628374; padding: 3px; gap: 3px; border-radius: 100px; flex-shrink: 0; }
+    .switch button { border: 0; background: transparent; color: #deebe4; border-radius: inherit; padding: 8px 13px; font-size: .8rem; font-weight: 650; }
+    .switch button:hover { background: #29483b; }
+    .switch button[aria-pressed="true"] { background: var(--mint); color: var(--forest); }
+    .readout { margin: 21px 0 2px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; color: var(--chart-text); font: .78rem/1.4 var(--mono); }
+    .readout strong { color: var(--mint); font-size: 1.42rem; font-weight: 650; letter-spacing: -.04em; }
+    .readout span:last-child { flex-basis: 100%; min-height: 1.4em; }
+    canvas { display: block; width: 100%; height: clamp(230px, 29vw, 345px); touch-action: pan-y; cursor: crosshair; }
+    .chart-controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; padding-top: 12px; border-top: 1px solid #38574a; }
+    .play { min-width: 104px; display: flex; justify-content: center; align-items: center; gap: 8px; background: transparent; border: 1px solid #739286; color: white; padding: 8px 12px; border-radius: 9px; font-size: .83rem; }
+    .play:hover { background: #29483b; }
+    .play-icon { display: inline-block; min-width: 12px; color: var(--mint); }
+    .scrubber { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; color: var(--chart-text); font: .78rem/1.5 var(--mono); }
+    input[type="range"] { width: 100%; min-width: 0; margin: 0; accent-color: var(--mint); cursor: pointer; }
+    .insights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; padding: 30px 0; }
+    .insights article { border-top: 1px solid var(--rule); padding-top: 17px; }
+    .insights h2 { font-size: 1.14rem; margin-bottom: 5px; letter-spacing: -.025em; }
+    .insights p, .sources p, .sources li { color: var(--muted); margin-bottom: .7rem; }
+    .sources { border-top: 1px solid var(--rule); padding: 24px 0 64px; }
+    .sources h2 { margin-bottom: 10px; font-size: 1.5rem; letter-spacing: -.035em; }
+    .sources ul { margin-bottom: 22px; padding-left: 20px; }
+    .source-actions { display: flex; gap: 17px; flex-wrap: wrap; align-items: center; }
+    details { margin-top: 14px; }
+    summary { cursor: pointer; font-weight: 650; }
+    table { border-collapse: collapse; width: 100%; margin-top: 16px; font-variant-numeric: tabular-nums; font-size: .9rem; text-align: right; }
+    caption { text-align: left; margin-bottom: 9px; color: var(--muted); }
+    th, td { padding: 8px 5px; border-bottom: 1px solid var(--rule); }
+    th:first-child { text-align: left; }
+    .table-scroll { overflow-x: auto; }
+    [hidden] { display: none !important; }
+    @media (max-width: 720px) {
+      .shell { width: calc(100% - 36px); }
+      .masthead { min-height: 59px; }
+      .hero { grid-template-columns: 1fr; gap: 23px; padding-block: 33px 25px; }
+      .headline-stat { padding-left: 15px; }
+      .chart-card { border-radius: 16px; padding: 18px 16px 16px; }
+      .chart-header { flex-wrap: wrap; gap: 12px; }
+      .insights { gap: 17px; }
+    }
+    @media (max-width: 400px) {
+      .insights { grid-template-columns: 1fr; }
+      .scrubber { gap: 7px; }
+      .chart-controls { gap: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+  <script defer src="chart.js"></script>
+</head>
+<body id="top">
+  <header class="shell masthead">
+    <a class="brand" href="#top"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>PlayData</a>
+    <a href="#sources">Data &amp; sources <span aria-hidden="true">↓</span></a>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">Northwest Arkansas · 2015–2025</p>
+        <h1 id="title">A decade of<br><em>growing room.</em></h1>
+        <p class="lede">Explore how the population of Benton, Madison, and Washington counties changed over ten years.</p>
+      </div>
+      <div class="headline-stat">
+        <strong>622,177</strong>
+        <p>Residents in July 2025</p>
+        <p class="gain">↑ 26.3% since 2015</p>
+      </div>
+    </section>
+
+    <section class="chart-card" aria-labelledby="chart-title">
+      <div class="chart-header">
+        <div>
+          <h2 id="chart-title">A growing Northwest Arkansas</h2>
+          <p id="chart-description">Estimated residents on July 1 each year</p>
+        </div>
+        <div class="switch" role="group" aria-label="Chart metric">
+          <button type="button" data-metric="population" aria-pressed="true">Population</button>
+          <button type="button" data-metric="migration" aria-pressed="false">Net migration</button>
+        </div>
+      </div>
+      <p id="readout" class="readout"><span id="readout-year">2025</span><strong id="readout-value">622,177</strong><span id="readout-detail">+14,744 residents since 2024</span></p>
+      <canvas id="chart" role="img" aria-label="Line chart of Northwest Arkansas population from 2015 to 2025. Annual values are in the data table below."></canvas>
+      <div class="chart-controls">
+        <button type="button" class="play" id="play"><span class="play-icon" aria-hidden="true">▶</span><span>Play</span></button>
+        <label class="scrubber">
+          <input type="range" id="year" aria-label="Explore year" min="2015" max="2025" value="2025" step="1">
+          <span id="range-label" aria-hidden="true">2015–2025</span>
+        </label>
+      </div>
+      <noscript><p>Enable JavaScript to explore the chart or use the CSV linked below.</p></noscript>
+    </section>
+
+    <section class="insights" aria-label="What changed">
+      <article>
+        <h2>129,531 more residents</h2>
+        <p>The region grew from 492,646 residents in 2015 to 622,177 in 2025.</p>
+      </article>
+      <article>
+        <h2>58,347 more moves in than out</h2>
+        <p>That’s the combined net migration for the five years from July 2020 to July 2025, including moves within the U.S. and international migration.</p>
+      </article>
+    </section>
+
+    <section id="sources" class="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Data &amp; sources</h2>
+      <p>Northwest Arkansas refers to the current Fayetteville–Springdale–Rogers metro area. We use the same three Arkansas counties throughout.</p>
+      <p>Population change includes births, deaths, migration, and statistical adjustments. Net migration measures arrivals minus departures. Each migration bar shows the 12 months ending June 30 of the labeled year.</p>
+      <ul>
+        <li>2015–2019 population estimates. <a href="https://www.census.gov/data/tables/time-series/demo/popest/intercensal-2010-2020-counties.html">U.S. Census Bureau intercensal county tables</a></li>
+        <li>2020–2025 population and 2021–2025 net migration. <a href="https://www.census.gov/data/tables/time-series/demo/popest/2020s-total-metro-and-micro-statistical-areas.html">U.S. Census Bureau Vintage 2025 metro data</a></li>
+      </ul>
+      <div class="source-actions"><a href="nwa-population.csv" download>Download CSV</a><a href="https://github.com/orayo5119/playdata">Project on GitHub</a></div>
+      <details id="data-table" hidden>
+        <summary>View data table</summary>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Annual data table">
+          <table>
+            <caption>Annual Census estimates. A dash indicates the migration estimate is outside the displayed series.</caption>
+            <thead><tr><th scope="col">Year</th><th scope="col">Residents</th><th scope="col">Net migration</th><th scope="col">Net domestic</th><th scope="col">Net international</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </main>
+</body>
+</html>
